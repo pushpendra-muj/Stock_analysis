@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>NSE India Stock AI — All Stocks</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <style>
+    :root {
+      --bg:#e5e7eb; --bg2:#f3f4f6; --bg3:#d1d5db;
+      --border:#9ca3af; --border2:#d1d5db;
+      --text:#111827; --text2:#374151; --text3:#4b5563;
+      --accent:#ea580c; --accent2:#15803d;
+      --blue:#2563eb; --green:#059669; --yellow:#d97706; --red:#dc2626;
+    }
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+    html,body,#root{height:100%;background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;font-size:14px;overflow:hidden}
+    .app{display:flex;flex-direction:column;height:100vh}
+
+    /* HEADER */
+    .header{display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:58px;background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0}
+    .logo-group{display:flex;align-items:center;gap:12px}
+    .logo-mark{width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#f59e0b);display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 0 20px rgba(255,107,43,0.3)}
+    .logo-text{font-family:'Syne',sans-serif;font-size:16px;font-weight:800}
+    .logo-sub{font-size:10px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-top:1px}
+    .header-right{display:flex;align-items:center;gap:10px}
+    .nse-badge{display:flex;align-items:center;gap:6px;font-size:11px;background:rgba(255,107,43,0.1);border:1px solid rgba(255,107,43,0.3);color:var(--accent);padding:4px 12px;border-radius:20px}
+    .live-dot{width:6px;height:6px;background:var(--green);border-radius:50%;animation:pulse 2s infinite}
+    .stock-count-badge{font-size:11px;background:rgba(79,142,247,0.1);border:1px solid rgba(79,142,247,0.3);color:var(--blue);padding:4px 10px;border-radius:20px}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+
+    /* BODY */
+    .body{display:flex;flex:1;overflow:hidden}
+
+    /* LEFT PANEL */
+    .left-panel{width:260px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+    .panel-scroll{overflow-y:auto;flex:1;padding:14px}
+    .panel-scroll::-webkit-scrollbar{width:3px}
+    .panel-scroll::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+    .panel-label{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);margin-bottom:8px;margin-top:14px;font-weight:500}
+    .panel-label:first-child{margin-top:0}
+
+    /* Search box — main feature */
+    .search-box{position:relative;margin-bottom:4px}
+    .search-input-big{width:100%;padding:11px 14px 11px 36px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Mono',monospace;font-size:13px;outline:none;transition:border-color 0.15s}
+    .search-input-big:focus{border-color:var(--accent)}
+    .search-input-big::placeholder{color:var(--text3)}
+    .search-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:14px}
+    .search-hint{font-size:10px;color:var(--text3);margin-top:5px;line-height:1.5}
+
+    /* Stock results dropdown */
+    .stock-results{max-height:280px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;background:var(--bg3);margin-top:4px}
+    .stock-results::-webkit-scrollbar{width:3px}
+    .stock-results::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+    .stock-result-item{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;cursor:pointer;border-bottom:1px solid var(--border);transition:background 0.1s}
+    .stock-result-item:last-child{border-bottom:none}
+    .stock-result-item:hover{background:rgba(255,107,43,0.08)}
+    .stock-result-item.active{background:rgba(255,107,43,0.12)}
+    .sri-ticker{font-size:13px;font-weight:500;color:var(--text)}
+    .stock-result-item.active .sri-ticker{color:var(--accent)}
+    .sri-name{font-size:10px;color:var(--text3);margin-top:2px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .db-dot{width:6px;height:6px;background:var(--green);border-radius:50%;flex-shrink:0}
+    .no-results{padding:16px;text-align:center;color:var(--text3);font-size:12px}
+
+    /* Load button */
+    .load-btn{width:100%;padding:10px 14px;background:linear-gradient(135deg,var(--accent),#f59e0b);border:none;border-radius:8px;color:white;font-family:'DM Mono',monospace;font-size:12px;font-weight:500;cursor:pointer;transition:opacity 0.2s,transform 0.1s;display:flex;align-items:center;justify-content:center;gap:6px}
+    .load-btn:hover{opacity:0.88;transform:translateY(-1px)}
+    .load-btn:disabled{opacity:0.4;cursor:not-allowed;transform:none}
+    .load-info{font-size:10px;color:var(--text3);line-height:1.6;margin-top:6px}
+
+    /* Recently viewed */
+    .recent-item{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:6px;cursor:pointer;border:1px solid transparent;transition:all 0.15s;margin-bottom:3px}
+    .recent-item:hover{background:var(--bg3);border-color:var(--border)}
+    .recent-item.active{background:rgba(255,107,43,0.1);border-color:rgba(255,107,43,0.4)}
+    .ri-ticker{font-size:12px;font-weight:500;color:var(--text)}
+    .recent-item.active .ri-ticker{color:var(--accent)}
+    .ri-name{font-size:10px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px}
+
+    /* CHAT MAIN */
+    .chat-main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+    .ticker-banner{display:flex;align-items:center;gap:10px;padding:10px 24px;background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+    .active-ticker-tag{font-family:'Syne',sans-serif;font-size:15px;font-weight:800;color:white;background:var(--accent);padding:4px 12px;border-radius:6px}
+    .active-name-tag{font-size:11px;color:var(--text2)}
+    .quick-q-btn{padding:4px 10px;border-radius:6px;border:1px solid var(--border2);background:transparent;color:var(--text2);font-family:'DM Mono',monospace;font-size:11px;cursor:pointer;transition:all 0.15s;white-space:nowrap}
+    .quick-q-btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(255,107,43,0.07)}
+
+    /* MESSAGES */
+    .messages-area{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:18px}
+    .messages-area::-webkit-scrollbar{width:4px}
+    .messages-area::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+    /* WELCOME */
+    .welcome{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;text-align:center;gap:20px}
+    .welcome-icon{font-size:52px;animation:float 3s ease-in-out infinite}
+    @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+    .welcome-title{font-family:'Syne',sans-serif;font-size:26px;font-weight:800}
+    .welcome-desc{font-size:13px;color:var(--text2);max-width:440px;line-height:1.8}
+    .welcome-stats{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+    .stat-box{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px 20px;text-align:center}
+    .stat-num{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--accent)}
+    .stat-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-top:2px}
+
+    /* MESSAGE BUBBLES */
+    .message-row{display:flex;gap:12px;max-width:85%}
+    .message-row.user{align-self:flex-end;flex-direction:row-reverse}
+    .message-row.ai{align-self:flex-start}
+    .avatar{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+    .message-row.user .avatar{background:linear-gradient(135deg,var(--accent),#f59e0b)}
+    .message-row.ai .avatar{background:var(--bg3);border:1px solid var(--border)}
+    .bubble-wrap{display:flex;flex-direction:column;gap:5px}
+    .bubble{padding:12px 16px;border-radius:12px;font-size:13px;line-height:1.75}
+    .message-row.user .bubble{background:linear-gradient(135deg,var(--accent),#f59e0b);color:white;border-radius:12px 2px 12px 12px}
+    .message-row.ai .bubble{background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:2px 12px 12px 12px}
+    .ai-answer b,.ai-answer strong{color:#ff9a6b;font-weight:500}
+    .rec-badge{display:inline-block;padding:2px 10px;border-radius:4px;font-weight:700;font-size:12px;letter-spacing:0.5px}
+    .rec-buy{background:rgba(52,211,153,0.15);color:var(--green);border:1px solid rgba(52,211,153,0.3)}
+    .rec-hold{background:rgba(251,191,36,0.12);color:var(--yellow);border:1px solid rgba(251,191,36,0.3)}
+    .rec-sell{background:rgba(248,113,113,0.12);color:var(--red);border:1px solid rgba(248,113,113,0.3)}
+    .sources-row{display:flex;flex-wrap:wrap;gap:5px}
+    .source-chip{padding:2px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;font-size:10px;color:var(--text3)}
+    .auto-fetch-chip{padding:2px 8px;background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.2);border-radius:4px;font-size:10px;color:var(--green)}
+
+    /* TYPING */
+    .typing-dots{display:flex;gap:4px;align-items:center;padding:4px 0}
+    .typing-dots span{width:6px;height:6px;background:var(--text3);border-radius:50%;animation:blink 1.2s infinite}
+    .typing-dots span:nth-child(2){animation-delay:0.2s}
+    .typing-dots span:nth-child(3){animation-delay:0.4s}
+    @keyframes blink{0%,60%,100%{opacity:0.2;transform:scale(1)}30%{opacity:1;transform:scale(1.3)}}
+
+    /* INPUT */
+    .input-area{padding:14px 24px;background:var(--bg2);border-top:1px solid var(--border);flex-shrink:0}
+    .input-row{display:flex;gap:10px}
+    .chat-input{flex:1;padding:12px 16px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Mono',monospace;font-size:13px;outline:none;transition:border-color 0.15s}
+    .chat-input:focus{border-color:var(--accent)}
+    .chat-input::placeholder{color:var(--text3)}
+    .send-btn{width:44px;height:44px;background:linear-gradient(135deg,var(--accent),#f59e0b);border:none;border-radius:10px;color:white;font-size:18px;cursor:pointer;transition:opacity 0.2s;display:flex;align-items:center;justify-content:center}
+    .send-btn:hover:not(:disabled){opacity:0.85}
+    .send-btn:disabled{opacity:0.35;cursor:not-allowed}
+    .disclaimer{font-size:10px;color:var(--text3);text-align:center;margin-top:6px}
+
+    /* TOAST */
+    .toast{position:fixed;bottom:24px;right:24px;padding:12px 18px;border-radius:10px;font-size:12px;font-weight:500;z-index:999;animation:toastIn 0.3s ease;max-width:340px}
+    .toast-success{background:rgba(52,211,153,0.12);border:1px solid rgba(52,211,153,0.3);color:var(--green)}
+    .toast-error{background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.3);color:var(--red)}
+    .toast-info{background:rgba(255,107,43,0.1);border:1px solid rgba(255,107,43,0.3);color:var(--accent)}
+    @keyframes toastIn{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+const API_BASE = window.location.hostname === "localhost"
+  ? "http://localhost:8000" : "";
+
+// Quick question suggestions
+const QUICK_QUESTIONS = [
+  "Should I buy this stock?",
+  "What is the risk level?",
+  "Show P/E ratio & target price",
+  "What do analysts recommend?",
+  "Is it good for long term?",
+];
+
+// Render AI answer with formatting
+function renderAnswer(text) {
+  if (!text) return "";
+  let html = text.replace(/\*\*(.*?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
+  html = html.replace(/\bBUY\b/g, '<span class="rec-badge rec-buy">BUY</span>');
+  html = html.replace(/\bHOLD\b/g, '<span class="rec-badge rec-hold">HOLD</span>');
+  html = html.replace(/\bSELL\b/g, '<span class="rec-badge rec-sell">SELL</span>');
+  return html;
+}
+
+function Toast({ message, type }) {
+  return message ? <div className={`toast toast-${type}`}>{message}</div> : null;
+}
+
+function Message({ role, text, sources, ingestStatus }) {
+  return (
+    <div className={`message-row ${role}`}>
+      <div className="avatar">{role === "user" ? "👤" : "📈"}</div>
+      <div className="bubble-wrap">
+        {role === "ai"
+          ? <div className="bubble ai-answer" dangerouslySetInnerHTML={{ __html: renderAnswer(text) }}/>
+          : <div className="bubble">{text}</div>
+        }
+        <div className="sources-row">
+          {ingestStatus && ingestStatus.includes("Fetched") && (
+            <span className="auto-fetch-chip">🆕 Auto-fetched from Yahoo Finance</span>
+          )}
+          {sources?.map((s,i) => <span key={i} className="source-chip">📄 {s}</span>)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TypingIndicator() {
+  return (
+    <div className="message-row ai">
+      <div className="avatar">📈</div>
+      <div className="bubble" style={{padding:"14px 16px"}}>
+        <div className="typing-dots"><span/><span/><span/></div>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [allStocks, setAllStocks]           = useState([]);  // All NSE stocks from JSON
+  const [searchQuery, setSearchQuery]       = useState("");
+  const [filteredStocks, setFilteredStocks] = useState([]);
+  const [showDropdown, setShowDropdown]     = useState(false);
+  const [selectedTicker, setSelectedTicker] = useState(null);
+  const [selectedName, setSelectedName]     = useState("");
+  const [recentStocks, setRecentStocks]     = useState([]);  // Recently viewed
+  const [loadedStocks, setLoadedStocks]     = useState([]);  // In ChromaDB
+  const [messages, setMessages]             = useState([]);
+  const [inputText, setInputText]           = useState("");
+  const [isLoading, setIsLoading]           = useState(false);
+  const [isIngesting, setIsIngesting]       = useState(false);
+  const [toast, setToast]                   = useState(null);
+  const messagesEndRef = useRef(null);
+  const searchRef = useRef(null);
+
+  // Scroll to bottom on new messages
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, isLoading]);
+
+  // Load all stocks from JSON + stocks in DB
+  useEffect(() => {
+    loadAllStocks();
+    fetchLoadedStocks();
+  }, []);
+
+  // Filter stocks as user types
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setFilteredStocks([]);
+      setShowDropdown(false);
+      return;
+    }
+    const q = searchQuery.toUpperCase();
+    const filtered = allStocks.filter(s =>
+      s.ticker.includes(q) ||
+      s.name.toUpperCase().includes(q)
+    ).slice(0, 50); // Show max 50 results
+    setFilteredStocks(filtered);
+    setShowDropdown(filtered.length > 0);
+  }, [searchQuery, allStocks]);
+
+  const loadAllStocks = async () => {
+    try {
+      // Try to load from JSON file (generated by download_nse_stocks.py)
+      const res = await fetch(`${API_BASE}/nse_stocks.json`);
+      if (res.ok) {
+        const data = await res.json();
+        setAllStocks(data);
+        return;
+      }
+    } catch {}
+
+    // Fallback: load from /api/stocks and use a basic list
+    try {
+      const res = await fetch(`${API_BASE}/api/stocks`);
+      const data = await res.json();
+      // Build basic list from what's in DB
+      const stocks = (data.stocks || []).map(t => ({ ticker: t, name: t }));
+      setAllStocks(stocks);
+    } catch {}
+  };
+
+  const showToast = (message, type = "info", duration = 3500) => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), duration);
+  };
+
+  const fetchLoadedStocks = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/api/stocks`);
+      const data = await res.json();
+      setLoadedStocks(data.stocks || []);
+    } catch {}
+  };
+
+  // Select a stock from search results
+  const handleSelectStock = (stock) => {
+    setSelectedTicker(stock.ticker);
+    setSelectedName(stock.name);
+    setSearchQuery("");
+    setShowDropdown(false);
+    setMessages([]);
+
+    // Add to recently viewed (max 8)
+    setRecentStocks(prev => {
+      const filtered = prev.filter(s => s.ticker !== stock.ticker);
+      return [stock, ...filtered].slice(0, 8);
+    });
+  };
+
+  // Handle manual "Load Top 10" button
+  const handleIngest = async () => {
+    setIsIngesting(true);
+    showToast("⏳ Loading top NSE stocks into ChromaDB...", "info", 60000);
+    try {
+      const res = await fetch(`${API_BASE}/api/ingest`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tickers: ["RELIANCE.NS","TCS.NS","INFY.NS","HDFCBANK.NS","ICICIBANK.NS",
+                    "SBIN.NS","BHARTIARTL.NS","ITC.NS","WIPRO.NS","HCLTECH.NS"]
+        })
+      });
+      if (!res.ok) throw new Error(`Error ${res.status}`);
+      const data = await res.json();
+      showToast(`✅ ${data.message}`, "success");
+      fetchLoadedStocks();
+    } catch (e) {
+      showToast(`❌ ${e.message}`, "error");
+    } finally {
+      setIsIngesting(false);
+    }
+  };
+
+  // Send chat message
+  const handleSend = async (questionOverride = null) => {
+    const question = questionOverride || inputText.trim();
+    if (!question || isLoading) return;
+
+    setMessages(prev => [...prev, { role: "user", text: question }]);
+    setInputText("");
+    setIsLoading(true);
+
+    // Show auto-fetch notice if stock not in DB
+    if (selectedTicker && !loadedStocks.includes(selectedTicker)) {
+      showToast(`🔄 Auto-fetching ${selectedTicker} from Yahoo Finance...`, "info", 15000);
+    }
+
+    try {
+      const res = await fetch(`${API_BASE}/api/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question, ticker: selectedTicker })
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || "Server error");
+      }
+      const data = await res.json();
+
+      setMessages(prev => [...prev, {
+        role: "ai",
+        text: data.answer,
+        sources: data.sources,
+        ingestStatus: data.ingest_status
+      }]);
+
+      // Refresh loaded stocks list after auto-ingest
+      fetchLoadedStocks();
+    } catch (e) {
+      setMessages(prev => [...prev, {
+        role: "ai",
+        text: `⚠️ ${e.message}`,
+        sources: []
+      }]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="app">
+      {/* HEADER */}
+      <div className="header">
+        <div className="logo-group">
+          <div className="logo-mark">🇮🇳</div>
+          <div>
+            <div className="logo-text">NSE Stock AI</div>
+            <div className="logo-sub">All NSE Stocks · Auto-Fetch</div>
+          </div>
+        </div>
+        <div className="header-right">
+          {allStocks.length > 0 && (
+            <div className="stock-count-badge">
+              📊 {allStocks.length.toLocaleString()} stocks
+            </div>
+          )}
+          <div className="nse-badge">
+            <div className="live-dot"/>
+            NSE Live
+          </div>
+        </div>
+      </div>
+
+      <div className="body">
+        {/* LEFT PANEL */}
+        <div className="left-panel">
+          <div className="panel-scroll">
+
+            {/* MAIN SEARCH */}
+            <div className="panel-label">Search Any NSE Stock</div>
+            <div className="search-box" ref={searchRef}>
+              <span className="search-icon">🔍</span>
+              <input
+                className="search-input-big"
+                placeholder="Type ticker or company name..."
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === "Enter" && filteredStocks.length > 0) {
+                    handleSelectStock(filteredStocks[0]);
+                  }
+                  if (e.key === "Escape") {
+                    setShowDropdown(false);
+                    setSearchQuery("");
+                  }
+                }}
+                onFocus={() => searchQuery && setShowDropdown(true)}
+              />
+            </div>
+            <p className="search-hint">
+              Type "ZOMATO", "Reliance", "IRCTC" etc.<br/>
+              Any NSE stock is auto-fetched on search!
+            </p>
+
+            {/* SEARCH RESULTS DROPDOWN */}
+            {showDropdown && filteredStocks.length > 0 && (
+              <div className="stock-results">
+                {filteredStocks.map(stock => (
+                  <div
+                    key={stock.ticker}
+                    className={`stock-result-item ${selectedTicker === stock.ticker ? "active" : ""}`}
+                    onClick={() => handleSelectStock(stock)}
+                  >
+                    <div>
+                      <div className="sri-ticker">{stock.ticker}</div>
+                      <div className="sri-name">{stock.name}</div>
+                    </div>
+                    {loadedStocks.includes(stock.ticker) && (
+                      <div className="db-dot" title="Already in ChromaDB"/>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* MANUAL LOAD BUTTON */}
+            <div className="panel-label">Quick Load</div>
+            <button className="load-btn" onClick={handleIngest} disabled={isIngesting}>
+              {isIngesting ? "⏳ Loading..." : "⬇ Load Top 10 NSE Stocks"}
+            </button>
+            <p className="load-info">
+              Or just search any stock above — it auto-fetches from Yahoo Finance when you ask!
+            </p>
+
+            {/* RECENTLY VIEWED */}
+            {recentStocks.length > 0 && (
+              <>
+                <div className="panel-label">Recently Viewed</div>
+                {recentStocks.map(stock => (
+                  <div
+                    key={stock.ticker}
+                    className={`recent-item ${selectedTicker === stock.ticker ? "active" : ""}`}
+                    onClick={() => handleSelectStock(stock)}
+                  >
+                    <div>
+                      <div className="ri-ticker">{stock.ticker}</div>
+                      <div className="ri-name">{stock.name}</div>
+                    </div>
+                    {loadedStocks.includes(stock.ticker) && (
+                      <div className="db-dot"/>
+                    )}
+                  </div>
+                ))}
+              </>
+            )}
+
+            {/* STOCKS IN CHROMADB */}
+            {loadedStocks.length > 0 && (
+              <>
+                <div className="panel-label">In ChromaDB ({loadedStocks.length})</div>
+                {loadedStocks.map(t => (
+                  <div
+                    key={t}
+                    className={`recent-item ${selectedTicker === t ? "active" : ""}`}
+                    onClick={() => handleSelectStock({
+                      ticker: t,
+                      name: allStocks.find(s => s.ticker === t)?.name || t
+                    })}
+                  >
+                    <div>
+                      <div className="ri-ticker">{t}</div>
+                      <div className="ri-name">
+                        {allStocks.find(s => s.ticker === t)?.name || "NSE Stock"}
+                      </div>
+                    </div>
+                    <div className="db-dot"/>
+                  </div>
+                ))}
+              </>
+            )}
+
+          </div>
+        </div>
+
+        {/* CHAT MAIN */}
+        <div className="chat-main">
+          {selectedTicker && (
+            <div className="ticker-banner">
+              <div className="active-ticker-tag">{selectedTicker} · NSE</div>
+              {selectedName && <span className="active-name-tag">{selectedName}</span>}
+              {QUICK_QUESTIONS.map(q => (
+                <button key={q} className="quick-q-btn"
+                  onClick={() => handleSend(q)} disabled={isLoading}>
+                  {q}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {messages.length === 0 ? (
+            <div className="welcome">
+              <div className="welcome-icon">🇮🇳</div>
+              <h1 className="welcome-title">NSE India Stock AI</h1>
+              <p className="welcome-desc">
+                Search ANY NSE listed stock — the AI automatically fetches live data
+                from Yahoo Finance and stores it in ChromaDB before answering!
+              </p>
+              <div className="welcome-stats">
+                <div className="stat-box">
+                  <div className="stat-num">{allStocks.length > 0 ? allStocks.length.toLocaleString() : "2000+"}</div>
+                  <div className="stat-label">NSE Stocks</div>
+                </div>
+                <div className="stat-box">
+                  <div className="stat-num">{loadedStocks.length}</div>
+                  <div className="stat-label">In ChromaDB</div>
+                </div>
+                <div className="stat-box">
+                  <div className="stat-num">Auto</div>
+                  <div className="stat-label">Fetch Mode</div>
+                </div>
+                <div className="stat-box">
+                  <div className="stat-num">Free</div>
+                  <div className="stat-label">No API Cost</div>
+                </div>
+              </div>
+              <p style={{fontSize:"12px",color:"var(--text3)"}}>
+                🔍 Search a stock in the left panel to get started
+              </p>
+            </div>
+          ) : (
+            <div className="messages-area">
+              {messages.map((m,i) => <Message key={i} {...m}/>)}
+              {isLoading && <TypingIndicator/>}
+              <div ref={messagesEndRef}/>
+            </div>
+          )}
+
+          <div className="input-area">
+            <div className="input-row">
+              <input
+                className="chat-input"
+                placeholder={
+                  selectedTicker
+                    ? `Ask anything about ${selectedTicker}...`
+                    : "Search and select a stock from the left panel first..."
+                }
+                value={inputText}
+                onChange={e => setInputText(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSend();
+                  }
+                }}
+                disabled={isLoading}
+              />
+              <button className="send-btn"
+                onClick={() => handleSend()}
+                disabled={isLoading || !inputText.trim()}>
+                ›
+              </button>
+            </div>
+            <div className="disclaimer">
+              ⚠️ Educational only — Not SEBI registered financial advice · Data from Yahoo Finance
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {toast && <Toast message={toast.message} type={toast.type}/>}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
